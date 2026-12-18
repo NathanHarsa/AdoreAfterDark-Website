@@ -8,8 +8,10 @@ const productAlert = document.querySelector("#product-alert");
 const sizeBox = document.querySelector("#p-sizes");
 let editingId = null;
 
+const soldOutBox = document.querySelector("#p-soldout");
 for (const size of SIZES) {
     sizeBox.append(el("label", {}, el("input", { type: "checkbox", value: size }), size));
+    soldOutBox.append(el("label", {}, el("input", { type: "checkbox", value: size }), size));
 }
 
 function resetForm() {
@@ -33,6 +35,9 @@ function startEdit(product) {
     document.querySelector("#p-stock").checked = product.in_stock;
     for (const box of sizeBox.querySelectorAll("input")) {
         box.checked = product.sizes.includes(box.value);
+    }
+    for (const box of soldOutBox.querySelectorAll("input")) {
+        box.checked = product.sold_out_sizes.includes(box.value);
     }
     document.querySelector("#form-title").textContent = "Edit " + product.name;
     document.querySelector("#save-btn").textContent = "Save changes";
@@ -60,7 +65,10 @@ async function loadProducts() {
             el("td", {}, el("img", { src: p.image_path, alt: "" })),
             el("td", {}, el("a", { href: "/product?id=" + p.id, textContent: p.name })),
             el("td", { textContent: formatPrice(p.price_cents) }),
-            el("td", { textContent: p.sizes.join(", ") || "One size" }),
+            el("td", {}, ...(p.sizes.length ? p.sizes.map((s, i) => el("span", {
+                className: p.sold_out_sizes.includes(s) ? "struck" : "",
+                textContent: s + (i < p.sizes.length - 1 ? ", " : "")
+            })) : ["One size"])),
             el("td", { textContent: p.in_stock ? "In stock" : "Sold out" }),
             el("td", {}, el("div", { className: "actions" }, edit, remove)));
     });
@@ -78,6 +86,7 @@ form.addEventListener("submit", async (event) => {
         image_path: document.querySelector("#p-image").value,
         gallery: document.querySelector("#p-gallery").value.split("\n").map((line) => line.trim()).filter(Boolean),
         sizes: [...sizeBox.querySelectorAll("input:checked")].map((b) => b.value),
+        sold_out_sizes: [...soldOutBox.querySelectorAll("input:checked")].map((b) => b.value),
         in_stock: document.querySelector("#p-stock").checked
     };
     try {
@@ -125,6 +134,84 @@ async function loadOrders() {
     document.querySelector("#order-rows").replaceChildren(...rows);
 }
 
+// ----- Shows -----
+const showForm = document.querySelector("#show-form");
+const showFormAlert = document.querySelector("#show-alert");
+let editingShowId = null;
+
+function resetShowForm() {
+    editingShowId = null;
+    showForm.reset();
+    document.querySelector("#show-form-title").textContent = "Add a show";
+    document.querySelector("#show-save").textContent = "Add show";
+    document.querySelector("#show-cancel").hidden = true;
+    showFormAlert.hidden = true;
+}
+
+function startShowEdit(show) {
+    editingShowId = show.id;
+    document.querySelector("#s-date").value = show.date;
+    document.querySelector("#s-city").value = show.city;
+    document.querySelector("#s-venue").value = show.venue;
+    document.querySelector("#s-tickets").value = show.ticket_url;
+    document.querySelector("#s-notes").value = show.notes;
+    document.querySelector("#show-form-title").textContent = "Edit show";
+    document.querySelector("#show-save").textContent = "Save changes";
+    document.querySelector("#show-cancel").hidden = false;
+    showForm.scrollIntoView({ behavior: "smooth" });
+}
+
+async function loadShows() {
+    const shows = await api("GET", "/api/admin/shows");
+    const todayText = new Date().toLocaleDateString("en-CA");
+    document.querySelector("#no-shows").hidden = shows.length > 0;
+    document.querySelector("#show-rows").replaceChildren(...shows.map((s) => {
+        const edit = el("button", { type: "button", className: "btn ghost small", textContent: "Edit" });
+        const remove = el("button", { type: "button", className: "btn ghost small", textContent: "Delete" });
+        edit.addEventListener("click", () => startShowEdit(s));
+        remove.addEventListener("click", async () => {
+            if (!confirm("Delete the " + s.date + " show at " + s.venue + "?")) return;
+            try {
+                await api("DELETE", "/api/admin/shows/" + s.id);
+                loadShows();
+            } catch (error) {
+                alert(error.message);
+            }
+        });
+        return el("tr", { className: s.date < todayText ? "past" : "" },
+            el("td", { textContent: s.date + (s.date < todayText ? " (past)" : "") }),
+            el("td", { textContent: s.venue }),
+            el("td", { textContent: s.city }),
+            el("td", { textContent: s.ticket_url ? "Yes" : "" }),
+            el("td", {}, el("div", { className: "actions" }, edit, remove)));
+    }));
+}
+
+showForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const body = {
+        date: document.querySelector("#s-date").value,
+        city: document.querySelector("#s-city").value,
+        venue: document.querySelector("#s-venue").value,
+        ticket_url: document.querySelector("#s-tickets").value,
+        notes: document.querySelector("#s-notes").value
+    };
+    try {
+        if (editingShowId) {
+            await api("PUT", "/api/admin/shows/" + editingShowId, body);
+        } else {
+            await api("POST", "/api/admin/shows", body);
+        }
+        resetShowForm();
+        showAlert(showFormAlert, "Saved.", true);
+        loadShows();
+    } catch (error) {
+        showAlert(showFormAlert, error.message);
+    }
+});
+
+document.querySelector("#show-cancel").addEventListener("click", resetShowForm);
+
 async function start() {
     const user = await getMe();
     if (!user) {
@@ -137,6 +224,7 @@ async function start() {
     }
     document.querySelector("#admin-root").hidden = false;
     loadProducts();
+    loadShows();
     loadOrders();
 }
 

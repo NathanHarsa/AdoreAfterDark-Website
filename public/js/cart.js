@@ -31,15 +31,16 @@ async function render() {
     for (const line of lines) {
         const product = productsById.get(line.id);
         total += product.price_cents * line.quantity;
-        if (!product.in_stock) hasSoldOut = true;
+        const soldOut = !product.in_stock || product.sold_out_sizes.includes(line.size);
+        if (soldOut) hasSoldOut = true;
 
         const remove = el("button", { type: "button", className: "link-btn", textContent: "Remove" });
         remove.addEventListener("click", () => { Cart.setQuantity(line.id, line.size, 0); render(); });
 
         const meta = [line.size ? "Size " + line.size : "One size", formatPrice(product.price_cents) + " each"];
-        if (!product.in_stock) meta.push("Sold out, please remove");
+        if (soldOut) meta.push("Sold out, please remove");
 
-        list.append(el("div", { className: "cart-line" },
+        list.append(el("div", { className: soldOut ? "cart-line sold-out" : "cart-line" },
             el("a", { href: "/product?id=" + product.id },
                 el("img", { src: product.image_path, alt: product.name, width: 88, height: 88 })),
             el("div", {},

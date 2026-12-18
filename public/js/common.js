@@ -102,9 +102,10 @@ function sizePicker(product) {
     const picker = el("fieldset", { className: "sizes" }, el("legend", { textContent: "Size" }));
     for (const size of product.sizes) {
         const id = "size-" + product.id + "-" + size;
+        const soldOut = !product.in_stock || product.sold_out_sizes.includes(size);
         picker.append(
-            el("input", { type: "radio", name: "size-" + product.id, value: size, id, disabled: !product.in_stock }),
-            el("label", { htmlFor: id, textContent: size })
+            el("input", { type: "radio", name: "size-" + product.id, value: size, id, disabled: soldOut }),
+            el("label", { htmlFor: id, textContent: size, className: soldOut ? "sold" : "", title: soldOut ? size + " is sold out" : "" })
         );
     }
     return picker;
@@ -116,7 +117,8 @@ function addToCart(product, picker) {
         const picked = picker.querySelector("input:checked");
         if (!picked) {
             toast("Pick a size first");
-            picker.querySelector("input").focus();
+            const firstOpen = picker.querySelector("input:not(:disabled)");
+            if (firstOpen) firstOpen.focus();
             return;
         }
         size = picked.value;
@@ -174,6 +176,33 @@ function showAlert(box, message, ok) {
 window.addEventListener("storage", (event) => {
     if (event.key === Cart.KEY) updateCartCount();
 });
+
+// ----- Phone menu -----
+const header = document.querySelector(".site-header");
+const menuButton = document.querySelector(".menu-toggle");
+if (header && menuButton) {
+    const setMenu = (open) => {
+        header.classList.toggle("menu-open", open);
+        menuButton.setAttribute("aria-expanded", String(open));
+        menuButton.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    };
+    menuButton.addEventListener("click", () => setMenu(!header.classList.contains("menu-open")));
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") setMenu(false);
+    });
+    document.addEventListener("click", (event) => {
+        if (!header.contains(event.target)) setMenu(false);
+    });
+}
+
+// Highlight the page you're on
+const here = location.pathname.replace(/\.html$/, "").replace(/^\/index$/, "/");
+for (const link of document.querySelectorAll(".nav a, .cart-link")) {
+    const path = new URL(link.href).pathname;
+    if (path === here || (path === "/" && here === "/product")) {
+        link.setAttribute("aria-current", "page");
+    }
+}
 
 updateCartCount();
 updateAccountLink();

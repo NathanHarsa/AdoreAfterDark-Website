@@ -94,7 +94,7 @@ function render(product) {
         product.details ? detailsBlock(product.details) : null
     );
 
-    productRoot.replaceChildren(el("div", { className: "product-layout" }, gallery(product), info));
+    productRoot.replaceChildren(el("div", { className: product.in_stock ? "product-layout" : "product-layout sold-out" }, gallery(product), info));
 }
 
 async function loadProduct() {

@@ -27,7 +27,7 @@ function productCard(product) {
         button
     );
 
-    return el("article", { className: "card" }, imageLink, body);
+    return el("article", { className: product.in_stock ? "card" : "card sold-out" }, imageLink, body);
 }
 
 async function loadProducts() {

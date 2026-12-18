@@ -55,6 +55,8 @@ function sizesFromText(text) {
 
 // Product as the pages see it
 function publicProduct(row) {
+    const sizes = sizesFromText(row.sizes);
+    const soldOut = sizesFromText(row.sold_out_sizes).filter((s) => sizes.includes(s));
     return {
         id: row.product_id,
         name: row.name,
@@ -63,8 +65,10 @@ function publicProduct(row) {
         image_path: row.image_path,
         gallery: row.gallery ? row.gallery.split("\n") : [],
         details: row.details,
-        sizes: sizesFromText(row.sizes),
-        in_stock: row.in_stock === 1
+        sizes,
+        sold_out_sizes: soldOut,
+        // Sold out if marked so, or if every size is gone
+        in_stock: row.in_stock === 1 && !(sizes.length > 0 && sizes.every((s) => soldOut.includes(s)))
     };
 }
 
@@ -77,6 +81,7 @@ function readProduct(body) {
     const gallery = Array.isArray(body?.gallery) ? body.gallery.map((g) => String(g).trim()).filter(Boolean) : null;
     const price = body?.price_cents;
     const sizes = body?.sizes;
+    const soldOutSizes = Array.isArray(body?.sold_out_sizes) ? body.sold_out_sizes : [];
 
     if (name.length < 1 || name.length > 80) {
         return { error: "Name must be 1 to 80 characters." };
@@ -101,6 +106,7 @@ function readProduct(body) {
     }
     // Keep sizes in the normal XS -> 3XL order, no duplicates
     const orderedSizes = ALLOWED_SIZES.filter((s) => sizes.includes(s));
+    const orderedSoldOut = orderedSizes.filter((s) => soldOutSizes.includes(s));
 
     return {
         product: {
@@ -111,6 +117,7 @@ function readProduct(body) {
             image_path: imagePath,
             gallery: gallery.join("\n"),
             sizes: orderedSizes.join(","),
+            sold_out_sizes: orderedSoldOut.join(","),
             in_stock: body?.in_stock === false ? 0 : 1
         }
     };
@@ -234,6 +241,9 @@ app.post("/api/orders", security.requireUser, function (req, res) {
         if (sizes.length > 0 ? !sizes.includes(size) : size !== "") {
             return res.status(400).json({ error: "Please pick a valid size for " + product.name + "." });
         }
+        if (sizesFromText(product.sold_out_sizes).includes(size)) {
+            return res.status(400).json({ error: product.name + " in " + size + " is sold out. Please remove it from your cart." });
+        }
         if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QTY) {
             return res.status(400).json({ error: "Quantity must be between 1 and " + MAX_QTY + "." });
         }
@@ -310,9 +320,9 @@ app.post("/api/admin/products", security.requireAdmin, function (req, res) {
     }
     const p = result.product;
     const info = db.prepare(`
-        INSERT INTO products (name, description, details, price_cents, image_path, gallery, sizes, in_stock)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(p.name, p.description, p.details, p.price_cents, p.image_path, p.gallery, p.sizes, p.in_stock);
+        INSERT INTO products (name, description, details, price_cents, image_path, gallery, sizes, sold_out_sizes, in_stock)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(p.name, p.description, p.details, p.price_cents, p.image_path, p.gallery, p.sizes, p.sold_out_sizes, p.in_stock);
     const row = db.prepare("SELECT * FROM products WHERE product_id = ?").get(info.lastInsertRowid);
     res.status(201).json(publicProduct(row));
 });
@@ -329,9 +339,9 @@ app.put("/api/admin/products/:id", security.requireAdmin, function (req, res) {
     const p = result.product;
     const info = db.prepare(`
         UPDATE products SET name = ?, description = ?, details = ?, price_cents = ?, image_path = ?,
-            gallery = ?, sizes = ?, in_stock = ?
+            gallery = ?, sizes = ?, sold_out_sizes = ?, in_stock = ?
         WHERE product_id = ?
-    `).run(p.name, p.description, p.details, p.price_cents, p.image_path, p.gallery, p.sizes, p.in_stock, id);
+    `).run(p.name, p.description, p.details, p.price_cents, p.image_path, p.gallery, p.sizes, p.sold_out_sizes, p.in_stock, id);
     if (info.changes === 0) {
         return res.status(404).json({ error: "Product not found." });
     }
@@ -344,6 +354,112 @@ app.delete("/api/admin/products/:id", security.requireAdmin, function (req, res)
     const info = id === null ? { changes: 0 } : db.prepare("DELETE FROM products WHERE product_id = ?").run(id);
     if (info.changes === 0) {
         return res.status(404).json({ error: "Product not found." });
+    }
+    res.json({ ok: true });
+});
+
+// ----- Shows -----
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function publicShow(row) {
+    return {
+        id: row.show_id,
+        date: row.show_date,
+        venue: row.venue,
+        city: row.city,
+        ticket_url: row.ticket_url,
+        notes: row.notes
+    };
+}
+
+// Checks the admin's show form. Returns { show } or { error }.
+function readShow(body) {
+    const date = typeof body?.date === "string" ? body.date.trim() : "";
+    const venue = typeof body?.venue === "string" ? body.venue.trim() : "";
+    const city = typeof body?.city === "string" ? body.city.trim() : "";
+    const ticketUrl = typeof body?.ticket_url === "string" ? body.ticket_url.trim() : "";
+    const notes = typeof body?.notes === "string" ? body.notes.trim() : "";
+
+    const parsed = new Date(date + "T00:00:00Z");
+    if (!DATE_PATTERN.test(date) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+        return { error: "Please pick a valid date." };
+    }
+    if (venue.length < 1 || venue.length > 100) {
+        return { error: "Venue must be 1 to 100 characters." };
+    }
+    if (city.length < 1 || city.length > 100) {
+        return { error: "City must be 1 to 100 characters." };
+    }
+    if (notes.length > 200) {
+        return { error: "Notes must be 200 characters or fewer." };
+    }
+    // Ticket links must be normal web links (blocks "javascript:" and other tricks)
+    if (ticketUrl) {
+        let url;
+        try {
+            url = new URL(ticketUrl);
+        } catch (error) {
+            url = null;
+        }
+        if (!url || (url.protocol !== "https:" && url.protocol !== "http:") || ticketUrl.length > 500) {
+            return { error: "Ticket link must be a full web address starting with https://" };
+        }
+    }
+    return { show: { date, venue, city, ticket_url: ticketUrl, notes } };
+}
+
+// Today's date where the server is, as YYYY-MM-DD
+function today() {
+    return new Date().toLocaleDateString("en-CA");
+}
+
+// Public: only shows from today on, soonest first
+app.get("/api/shows", function (req, res) {
+    const rows = db.prepare("SELECT * FROM shows WHERE show_date >= ? ORDER BY show_date, show_id").all(today());
+    res.json(rows.map(publicShow));
+});
+
+// Admin: every show, newest first
+app.get("/api/admin/shows", security.requireAdmin, function (req, res) {
+    const rows = db.prepare("SELECT * FROM shows ORDER BY show_date DESC, show_id DESC LIMIT 500").all();
+    res.json(rows.map(publicShow));
+});
+
+app.post("/api/admin/shows", security.requireAdmin, function (req, res) {
+    const result = readShow(req.body);
+    if (result.error) {
+        return res.status(400).json({ error: result.error });
+    }
+    const s = result.show;
+    const info = db.prepare("INSERT INTO shows (show_date, venue, city, ticket_url, notes) VALUES (?, ?, ?, ?, ?)")
+        .run(s.date, s.venue, s.city, s.ticket_url, s.notes);
+    res.status(201).json(publicShow(db.prepare("SELECT * FROM shows WHERE show_id = ?").get(info.lastInsertRowid)));
+});
+
+app.put("/api/admin/shows/:id", security.requireAdmin, function (req, res) {
+    const id = parseId(req.params.id);
+    const result = readShow(req.body);
+    if (id === null) {
+        return res.status(404).json({ error: "Show not found." });
+    }
+    if (result.error) {
+        return res.status(400).json({ error: result.error });
+    }
+    const s = result.show;
+    const info = db.prepare("UPDATE shows SET show_date = ?, venue = ?, city = ?, ticket_url = ?, notes = ? WHERE show_id = ?")
+        .run(s.date, s.venue, s.city, s.ticket_url, s.notes, id);
+    if (info.changes === 0) {
+        return res.status(404).json({ error: "Show not found." });
+    }
+    res.json(publicShow(db.prepare("SELECT * FROM shows WHERE show_id = ?").get(id)));
+});
+
+app.delete("/api/admin/shows/:id", security.requireAdmin, function (req, res) {
+    const id = parseId(req.params.id);
+    const info = id === null ? { changes: 0 } : db.prepare("DELETE FROM shows WHERE show_id = ?").run(id);
+    if (info.changes === 0) {
+        return res.status(404).json({ error: "Show not found." });
     }
     res.json({ ok: true });
 });

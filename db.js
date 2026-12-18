@@ -69,6 +69,22 @@ if (!productColumns.includes("details")) {
 if (addedGallery) {
     db.exec("ALTER TABLE products ADD COLUMN gallery TEXT NOT NULL DEFAULT ''");
 }
+// sold_out_sizes: sizes that are gone, e.g. "S,2XL" (the rest can still be ordered)
+if (!productColumns.includes("sold_out_sizes")) {
+    db.exec("ALTER TABLE products ADD COLUMN sold_out_sizes TEXT NOT NULL DEFAULT ''");
+}
+
+// Upcoming shows, managed on the Admin page
+db.exec(`
+    CREATE TABLE IF NOT EXISTS shows (
+        show_id    INTEGER PRIMARY KEY,
+        show_date  TEXT NOT NULL,              -- YYYY-MM-DD
+        venue      TEXT NOT NULL,
+        city       TEXT NOT NULL,
+        ticket_url TEXT NOT NULL DEFAULT '',
+        notes      TEXT NOT NULL DEFAULT ''
+    );
+`);
 
 // Launch merch. Details are starter text - edit them on the Admin page.
 const LAUNCH_ITEMS = [
