@@ -93,48 +93,6 @@
             </section>
 
             <section class="admin-section">
-                <h2>Shows</h2>
-                <div class="table-wrap">
-                    <table>
-                        <thead><tr><th>Date</th><th>Venue</th><th>City</th><th>Tickets</th><th></th></tr></thead>
-                        <tbody id="show-rows"></tbody>
-                    </table>
-                </div>
-                <p id="no-shows" class="muted" hidden>No shows yet. The Shows page says "coming soon" until you add one.</p>
-
-                <form id="show-form" class="panel wide spaced" novalidate>
-                    <h2 id="show-form-title">Add a show</h2>
-                    <p id="show-alert" class="alert" role="alert" hidden></p>
-                    <div class="form-grid">
-                        <div class="field">
-                            <label for="s-date">Date</label>
-                            <input type="date" id="s-date" required>
-                        </div>
-                        <div class="field">
-                            <label for="s-city">City</label>
-                            <input type="text" id="s-city" maxlength="100" placeholder="Columbus, OH" required>
-                        </div>
-                        <div class="field">
-                            <label for="s-venue">Venue</label>
-                            <input type="text" id="s-venue" maxlength="100" required>
-                        </div>
-                        <div class="field">
-                            <label for="s-tickets">Ticket link (optional)</label>
-                            <input type="url" id="s-tickets" maxlength="500" placeholder="https://">
-                        </div>
-                        <div class="field full">
-                            <label for="s-notes">Notes (optional)</label>
-                            <input type="text" id="s-notes" maxlength="200" placeholder="w/ other bands, all ages, doors 7pm">
-                        </div>
-                    </div>
-                    <div class="actions">
-                        <button type="submit" class="btn" id="show-save">Add show</button>
-                        <button type="button" class="btn ghost" id="show-cancel" hidden>Cancel</button>
-                    </div>
-                </form>
-            </section>
-
-            <section class="admin-section">
                 <h2>Orders</h2>
                 <div class="table-wrap">
                     <table>

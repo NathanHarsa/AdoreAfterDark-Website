@@ -134,84 +134,6 @@ async function loadOrders() {
     document.querySelector("#order-rows").replaceChildren(...rows);
 }
 
-// ----- Shows -----
-const showForm = document.querySelector("#show-form");
-const showFormAlert = document.querySelector("#show-alert");
-let editingShowId = null;
-
-function resetShowForm() {
-    editingShowId = null;
-    showForm.reset();
-    document.querySelector("#show-form-title").textContent = "Add a show";
-    document.querySelector("#show-save").textContent = "Add show";
-    document.querySelector("#show-cancel").hidden = true;
-    showFormAlert.hidden = true;
-}
-
-function startShowEdit(show) {
-    editingShowId = show.id;
-    document.querySelector("#s-date").value = show.date;
-    document.querySelector("#s-city").value = show.city;
-    document.querySelector("#s-venue").value = show.venue;
-    document.querySelector("#s-tickets").value = show.ticket_url;
-    document.querySelector("#s-notes").value = show.notes;
-    document.querySelector("#show-form-title").textContent = "Edit show";
-    document.querySelector("#show-save").textContent = "Save changes";
-    document.querySelector("#show-cancel").hidden = false;
-    showForm.scrollIntoView({ behavior: "smooth" });
-}
-
-async function loadShows() {
-    const shows = await api("GET", "/api/admin/shows");
-    const todayText = new Date().toLocaleDateString("en-CA");
-    document.querySelector("#no-shows").hidden = shows.length > 0;
-    document.querySelector("#show-rows").replaceChildren(...shows.map((s) => {
-        const edit = el("button", { type: "button", className: "btn ghost small", textContent: "Edit" });
-        const remove = el("button", { type: "button", className: "btn ghost small", textContent: "Delete" });
-        edit.addEventListener("click", () => startShowEdit(s));
-        remove.addEventListener("click", async () => {
-            if (!confirm("Delete the " + s.date + " show at " + s.venue + "?")) return;
-            try {
-                await api("DELETE", "/api/admin/shows/" + s.id);
-                loadShows();
-            } catch (error) {
-                alert(error.message);
-            }
-        });
-        return el("tr", { className: s.date < todayText ? "past" : "" },
-            el("td", { textContent: s.date + (s.date < todayText ? " (past)" : "") }),
-            el("td", { textContent: s.venue }),
-            el("td", { textContent: s.city }),
-            el("td", { textContent: s.ticket_url ? "Yes" : "" }),
-            el("td", {}, el("div", { className: "actions" }, edit, remove)));
-    }));
-}
-
-showForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const body = {
-        date: document.querySelector("#s-date").value,
-        city: document.querySelector("#s-city").value,
-        venue: document.querySelector("#s-venue").value,
-        ticket_url: document.querySelector("#s-tickets").value,
-        notes: document.querySelector("#s-notes").value
-    };
-    try {
-        if (editingShowId) {
-            await api("PUT", "/api/admin/shows/" + editingShowId, body);
-        } else {
-            await api("POST", "/api/admin/shows", body);
-        }
-        resetShowForm();
-        showAlert(showFormAlert, "Saved.", true);
-        loadShows();
-    } catch (error) {
-        showAlert(showFormAlert, error.message);
-    }
-});
-
-document.querySelector("#show-cancel").addEventListener("click", resetShowForm);
-
 async function start() {
     const user = await getMe();
     if (!user) {
@@ -224,7 +146,6 @@ async function start() {
     }
     document.querySelector("#admin-root").hidden = false;
     loadProducts();
-    loadShows();
     loadOrders();
 }
 
