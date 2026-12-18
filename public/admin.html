@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin | Adore After Dark</title>
+    <meta name="description" content="Official Adore After Dark merch: shirts, hoodies, and beanies.">
+    <link rel="icon" href="/img/favicon.png">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header class="site-header">
+        <div class="inner">
+            <a class="brand" href="/"><img src="/img/logo-600.png" alt="Adore After Dark" width="120" height="42"></a>
+            <nav class="nav">
+                <a href="/">Shop</a>
+                <a id="nav-account" href="/sign-in">Sign In</a>
+                <a href="/cart">Cart<span class="cart-count" hidden>0</span></a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <div class="page-head"><h1>Admin</h1></div>
+        <p id="admin-denied" class="alert" hidden></p>
+
+        <div id="admin-root" hidden>
+            <section class="admin-section">
+                <h2>Products</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th></th><th>Name</th><th>Price</th><th>Sizes</th><th>Stock</th><th></th></tr></thead>
+                        <tbody id="product-rows"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="admin-section">
+                <form id="product-form" class="panel wide" novalidate>
+                    <h2 id="form-title">Add a Product</h2>
+                    <p id="product-alert" class="alert" role="alert" hidden></p>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="p-name">Name</label>
+                            <input type="text" id="p-name" maxlength="80" required>
+                        </div>
+                        <div class="field">
+                            <label for="p-price">Price ($)</label>
+                            <input type="number" id="p-price" min="0" max="1000" step="0.01" required>
+                        </div>
+                        <div class="field full">
+                            <label for="p-desc">Description</label>
+                            <textarea id="p-desc" rows="2" maxlength="500"></textarea>
+                        </div>
+                        <div class="field full">
+                            <label for="p-image">Image path</label>
+                            <input type="text" id="p-image" placeholder="/img/products/tee.png" required>
+                            <span class="hint">Put the photo in public/img/products/ first.</span>
+                        </div>
+                        <div class="field full">
+                            <label>Sizes (leave all unchecked for one size)</label>
+                            <div id="p-sizes" class="checks"></div>
+                        </div>
+                        <div class="field full">
+                            <div class="checks"><label><input type="checkbox" id="p-stock" checked> In stock</label></div>
+                        </div>
+                    </div>
+                    <div class="actions">
+                        <button type="submit" class="btn" id="save-btn">Add Product</button>
+                        <button type="button" class="btn ghost" id="cancel-edit" hidden>Cancel</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="admin-section">
+                <h2>Orders</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>#</th><th>Date</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>
+                        <tbody id="order-rows"></tbody>
+                    </table>
+                </div>
+                <p id="no-orders" class="muted" hidden>No orders yet.</p>
+            </section>
+        </div>
+    </main>
+
+    <footer class="site-footer">&copy; <span id="year">2026</span> Adore After Dark</footer>
+
+    <script src="/js/common.js"></script>
+    <script src="/js/admin.js"></script>
+</body>
+</html>

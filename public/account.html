@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account | Adore After Dark</title>
+    <meta name="description" content="Official Adore After Dark merch: shirts, hoodies, and beanies.">
+    <link rel="icon" href="/img/favicon.png">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header class="site-header">
+        <div class="inner">
+            <a class="brand" href="/"><img src="/img/logo-600.png" alt="Adore After Dark" width="120" height="42"></a>
+            <nav class="nav">
+                <a href="/">Shop</a>
+                <a id="nav-account" href="/sign-in">Sign In</a>
+                <a href="/cart">Cart<span class="cart-count" hidden>0</span></a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <div class="page-head">
+            <div>
+                <h1>Your Account</h1>
+                <p id="account-email" class="muted flush"></p>
+            </div>
+            <button type="button" id="sign-out" class="btn ghost small">Sign Out</button>
+        </div>
+        <p id="account-alert" class="alert ok" role="status" hidden></p>
+        <h2>Orders</h2>
+        <div id="orders"><p class="muted">Loading...</p></div>
+    </main>
+
+    <footer class="site-footer">&copy; <span id="year">2026</span> Adore After Dark</footer>
+
+    <script src="/js/common.js"></script>
+    <script src="/js/account.js"></script>
+</body>
+</html>

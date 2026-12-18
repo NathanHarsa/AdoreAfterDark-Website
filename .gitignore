@@ -1,0 +1,7 @@
+node_modules/
+.DS_Store
+# The database holds customer accounts and orders - never commit it
+data/
+*.db
+*.db-*
+.env

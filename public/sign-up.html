@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account | Adore After Dark</title>
+    <meta name="description" content="Official Adore After Dark merch: shirts, hoodies, and beanies.">
+    <link rel="icon" href="/img/favicon.png">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header class="site-header">
+        <div class="inner">
+            <a class="brand" href="/"><img src="/img/logo-600.png" alt="Adore After Dark" width="120" height="42"></a>
+            <nav class="nav">
+                <a href="/">Shop</a>
+                <a id="nav-account" href="/sign-in">Sign In</a>
+                <a href="/cart">Cart<span class="cart-count" hidden>0</span></a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <form id="sign-up-form" class="panel" novalidate>
+            <h1>Create Account</h1>
+            <p id="form-alert" class="alert" role="alert" hidden></p>
+            <div class="field">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" autocomplete="email" required>
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" autocomplete="new-password" minlength="8" required>
+                <span class="hint">At least 8 characters.</span>
+            </div>
+            <div class="field">
+                <label for="confirm-password">Confirm Password</label>
+                <input type="password" id="confirm-password" name="confirm-password" autocomplete="new-password" required>
+            </div>
+            <button type="submit" class="btn block">Create Account</button>
+            <p class="form-note">Already have an account? <a id="switch-link" href="/sign-in">Sign in</a></p>
+        </form>
+    </main>
+
+    <footer class="site-footer">&copy; <span id="year">2026</span> Adore After Dark</footer>
+
+    <script src="/js/common.js"></script>
+    <script src="/js/auth.js"></script>
+</body>
+</html>

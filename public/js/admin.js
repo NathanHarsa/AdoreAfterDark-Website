@@ -1,0 +1,139 @@
+// Admin page: manage products and orders.
+// The server checks admin rights on every request; hiding this page is just for looks.
+const SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL"];
+const STATUSES = { pending_payment: "Awaiting payment", paid: "Paid", shipped: "Shipped", cancelled: "Cancelled" };
+
+const form = document.querySelector("#product-form");
+const productAlert = document.querySelector("#product-alert");
+const sizeBox = document.querySelector("#p-sizes");
+let editingId = null;
+
+for (const size of SIZES) {
+    sizeBox.append(el("label", {}, el("input", { type: "checkbox", value: size }), size));
+}
+
+function resetForm() {
+    editingId = null;
+    form.reset();
+    document.querySelector("#p-stock").checked = true;
+    document.querySelector("#form-title").textContent = "Add a Product";
+    document.querySelector("#save-btn").textContent = "Add Product";
+    document.querySelector("#cancel-edit").hidden = true;
+    showAlert(productAlert, "");
+}
+
+function startEdit(product) {
+    editingId = product.id;
+    document.querySelector("#p-name").value = product.name;
+    document.querySelector("#p-price").value = (product.price_cents / 100).toFixed(2);
+    document.querySelector("#p-desc").value = product.description;
+    document.querySelector("#p-image").value = product.image_path;
+    document.querySelector("#p-stock").checked = product.in_stock;
+    for (const box of sizeBox.querySelectorAll("input")) {
+        box.checked = product.sizes.includes(box.value);
+    }
+    document.querySelector("#form-title").textContent = "Edit " + product.name;
+    document.querySelector("#save-btn").textContent = "Save Changes";
+    document.querySelector("#cancel-edit").hidden = false;
+    showAlert(productAlert, "");
+    form.scrollIntoView({ behavior: "smooth" });
+}
+
+async function loadProducts() {
+    const products = await api("GET", "/api/products");
+    const rows = products.map((p) => {
+        const edit = el("button", { type: "button", className: "btn ghost small", textContent: "Edit" });
+        const remove = el("button", { type: "button", className: "btn ghost small", textContent: "Delete" });
+        edit.addEventListener("click", () => startEdit(p));
+        remove.addEventListener("click", async () => {
+            if (!confirm("Delete " + p.name + "? Past orders keep their details.")) return;
+            try {
+                await api("DELETE", "/api/admin/products/" + p.id);
+                loadProducts();
+            } catch (error) {
+                alert(error.message);
+            }
+        });
+        return el("tr", {},
+            el("td", {}, el("img", { src: p.image_path, alt: "" })),
+            el("td", { textContent: p.name }),
+            el("td", { textContent: formatPrice(p.price_cents) }),
+            el("td", { textContent: p.sizes.join(", ") || "One size" }),
+            el("td", { textContent: p.in_stock ? "In stock" : "Sold out" }),
+            el("td", {}, el("div", { className: "actions" }, edit, remove)));
+    });
+    document.querySelector("#product-rows").replaceChildren(...rows);
+}
+
+form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const price = Number(document.querySelector("#p-price").value);
+    const body = {
+        name: document.querySelector("#p-name").value,
+        description: document.querySelector("#p-desc").value,
+        price_cents: Math.round(price * 100),
+        image_path: document.querySelector("#p-image").value,
+        sizes: [...sizeBox.querySelectorAll("input:checked")].map((b) => b.value),
+        in_stock: document.querySelector("#p-stock").checked
+    };
+    try {
+        if (editingId) {
+            await api("PUT", "/api/admin/products/" + editingId, body);
+        } else {
+            await api("POST", "/api/admin/products", body);
+        }
+        resetForm();
+        showAlert(productAlert, "Saved.", true);
+        loadProducts();
+    } catch (error) {
+        showAlert(productAlert, error.message);
+    }
+});
+
+document.querySelector("#cancel-edit").addEventListener("click", resetForm);
+
+async function loadOrders() {
+    const orders = await api("GET", "/api/admin/orders");
+    document.querySelector("#no-orders").hidden = orders.length > 0;
+    const rows = orders.map((o) => {
+        const select = el("select", { ariaLabel: "Status for order " + o.id });
+        for (const [value, label] of Object.entries(STATUSES)) {
+            select.append(el("option", { value, textContent: label, selected: value === o.status }));
+        }
+        select.addEventListener("change", async () => {
+            try {
+                await api("PUT", "/api/admin/orders/" + o.id, { status: select.value });
+                toast("Order #" + o.id + " updated");
+            } catch (error) {
+                alert(error.message);
+                select.value = o.status;
+            }
+        });
+        const items = o.items.map((i) => i.quantity + "× " + i.name + (i.size ? " (" + i.size + ")" : "")).join(", ");
+        return el("tr", {},
+            el("td", { textContent: o.id }),
+            el("td", { textContent: new Date(o.created_at).toLocaleString() }),
+            el("td", { textContent: o.email }),
+            el("td", { textContent: items }),
+            el("td", { textContent: formatPrice(o.total_cents) }),
+            el("td", {}, select));
+    });
+    document.querySelector("#order-rows").replaceChildren(...rows);
+}
+
+async function start() {
+    const user = await getMe();
+    if (!user) {
+        location.replace("/sign-in?next=/admin");
+        return;
+    }
+    if (!user.is_admin) {
+        showAlert(document.querySelector("#admin-denied"), "This account isn't an admin.");
+        return;
+    }
+    document.querySelector("#admin-root").hidden = false;
+    loadProducts();
+    loadOrders();
+}
+
+start();
