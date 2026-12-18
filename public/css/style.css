@@ -86,6 +86,9 @@ h3 { font-size: 1rem; }
     text-decoration: none;
     font-size: 0.92rem;
     font-weight: 500;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
 }
 .nav a:hover, .nav a[aria-current="page"] { color: #fff; }
 .cart-count {
@@ -289,10 +292,10 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--s
 .status.cancelled { color: #ff8a90; }
 
 .table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 0.9rem; }
 th, td { padding: 0.6rem 0.7rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
 th { color: var(--muted); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; }
-td img { width: 48px; height: 48px; border-radius: 4px; object-fit: cover; }
+td img { width: 48px; height: 48px; max-width: none; border-radius: 4px; object-fit: cover; }
 .admin-section { margin-bottom: 3rem; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
 .form-grid .full { grid-column: 1 / -1; }
@@ -392,4 +395,29 @@ td img { width: 48px; height: 48px; border-radius: 4px; object-fit: cover; }
     .product-layout { grid-template-columns: 1fr; gap: 1.5rem; }
     .product-info { position: static; }
     .gallery-arrow { opacity: 1; }
+}
+
+/* ----- Phones ----- */
+@media (max-width: 480px) {
+    main { padding: 1.25rem 1rem 3rem; }
+    .site-header .inner { padding: 0.6rem 1rem; }
+    .brand img { height: 30px; }
+    .nav { gap: 0.85rem; }
+    .nav a { font-size: 0.86rem; }
+    .hero { padding: 1rem 0 2rem; }
+    .grid { grid-template-columns: 1fr; gap: 1.25rem; }
+    .panel { padding: 1.5rem 1.1rem; }
+    .cart-line { grid-template-columns: 64px 1fr; gap: 0.75rem; }
+    .cart-line img { width: 64px; height: 64px; }
+    .line-right { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; }
+    .line-right strong { order: 2; }
+    .line-right .qty { order: 1; }
+    .line-right .link-btn { order: 3; }
+    .toast { left: 1rem; right: 1rem; transform: translateY(150%); text-align: center; }
+    .toast.show { transform: translateY(0); }
+}
+
+/* Tablets: two columns of merch, cart summary below */
+@media (min-width: 481px) and (max-width: 900px) {
+    .grid { grid-template-columns: repeat(2, 1fr); }
 }
