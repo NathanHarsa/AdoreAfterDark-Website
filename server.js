@@ -3,6 +3,7 @@ const express = require("express");
 const cookieParser = require("cookie-parser");
 const db = require("./db");
 const security = require("./security");
+const pages = require("./pages");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -18,7 +19,8 @@ app.use(express.json({ limit: "20kb" }));
 app.use(cookieParser());
 app.use(security.loadUser);
 app.use("/api", security.sameSiteJsonOnly);
-// Lets /cart, /account, etc. work without ".html"
+// Pages get their link-preview tags filled in; CSS, JS and images are served as files
+app.use(pages.pageHandler);
 app.use(express.static(path.join(__dirname, "public"), { extensions: ["html"] }));
 
 // ----- Input checks -----
@@ -365,7 +367,7 @@ app.use("/api", function (req, res) {
 });
 
 app.use(function (req, res) {
-    res.status(404).sendFile(path.join(__dirname, "public", "404.html"));
+    pages.notFoundPage(req, res);
 });
 
 // Never send stack traces or database errors to the browser

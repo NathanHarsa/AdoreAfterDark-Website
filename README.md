@@ -48,6 +48,12 @@ When it's time to take payments, Stripe Checkout is the simplest fit: the server
 - **Prices** are always taken from the database at checkout. Editing the cart in the browser can't change what an order costs.
 - The database file (`data/`) is in `.gitignore` so customer accounts are never committed.
 
+## Link previews
+
+When a link to the site is shared (texts, Instagram DMs, Discord, Facebook, X), it shows a preview card with the logo (`public/img/share.png`). Links to a merch item show that item's photo, name and description instead. The tags are added by `pages.js` as each page is sent.
+
+After the site is online, you can check a preview with Facebook's Sharing Debugger or by texting yourself a link.
+
 ## Deploying
 
 Set these environment variables on your host:
@@ -58,5 +64,6 @@ Set these environment variables on your host:
 | `PORT` | Usually set by the host |
 | `TRUST_PROXY` | `1` if the host puts a proxy in front of the app (Render, Railway, Fly, Heroku do) |
 | `DATA_DIR` | A folder on a persistent disk, so the database survives redeploys |
+| `SITE_URL` | The site's address, like `https://adoreafterdark.com`. Used for link previews when the site is shared. |
 
 The site must be served over HTTPS in production.
