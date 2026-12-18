@@ -14,7 +14,7 @@
             <a class="brand" href="/"><img src="/img/logo-600.png" alt="Adore After Dark" width="120" height="42"></a>
             <nav class="nav">
                 <a href="/">Shop</a>
-                <a id="nav-account" href="/sign-in">Sign In</a>
+                <a id="nav-account" href="/sign-in">Sign in</a>
                 <a href="/cart">Cart<span class="cart-count" hidden>0</span></a>
             </nav>
         </div>
@@ -37,7 +37,7 @@
 
             <section class="admin-section">
                 <form id="product-form" class="panel wide" novalidate>
-                    <h2 id="form-title">Add a Product</h2>
+                    <h2 id="form-title">Add a product</h2>
                     <p id="product-alert" class="alert" role="alert" hidden></p>
                     <div class="form-grid">
                         <div class="field">
@@ -49,13 +49,22 @@
                             <input type="number" id="p-price" min="0" max="1000" step="0.01" required>
                         </div>
                         <div class="field full">
-                            <label for="p-desc">Description</label>
+                            <label for="p-desc">Short description (shown in the shop)</label>
                             <textarea id="p-desc" rows="2" maxlength="500"></textarea>
                         </div>
                         <div class="field full">
-                            <label for="p-image">Image path</label>
+                            <label for="p-details">Full description (shown on the item's page)</label>
+                            <textarea id="p-details" rows="6" maxlength="3000"></textarea>
+                            <span class="hint">Leave a blank line between paragraphs. Start lines with "- " to make a bullet list.</span>
+                        </div>
+                        <div class="field full">
+                            <label for="p-image">Main photo</label>
                             <input type="text" id="p-image" placeholder="/img/products/tee.png" required>
                             <span class="hint">Put the photo in public/img/products/ first.</span>
+                        </div>
+                        <div class="field full">
+                            <label for="p-gallery">More photos (one path per line, up to 10)</label>
+                            <textarea id="p-gallery" rows="3" placeholder="/img/products/tee-back.png"></textarea>
                         </div>
                         <div class="field full">
                             <label>Sizes (leave all unchecked for one size)</label>
@@ -66,7 +75,7 @@
                         </div>
                     </div>
                     <div class="actions">
-                        <button type="submit" class="btn" id="save-btn">Add Product</button>
+                        <button type="submit" class="btn" id="save-btn">Add product</button>
                         <button type="button" class="btn ghost" id="cancel-edit" hidden>Cancel</button>
                     </div>
                 </form>

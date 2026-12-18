@@ -92,6 +92,39 @@ const Cart = {
     }
 };
 
+// ----- Size picker + add to cart (shop cards and product page) -----
+
+// Radio buttons styled as pills. Nothing is picked at first so people choose on purpose.
+function sizePicker(product) {
+    if (product.sizes.length === 0) {
+        return el("p", { className: "one-size", textContent: "One size" });
+    }
+    const picker = el("fieldset", { className: "sizes" }, el("legend", { textContent: "Size" }));
+    for (const size of product.sizes) {
+        const id = "size-" + product.id + "-" + size;
+        picker.append(
+            el("input", { type: "radio", name: "size-" + product.id, value: size, id, disabled: !product.in_stock }),
+            el("label", { htmlFor: id, textContent: size })
+        );
+    }
+    return picker;
+}
+
+function addToCart(product, picker) {
+    let size = "";
+    if (product.sizes.length > 0) {
+        const picked = picker.querySelector("input:checked");
+        if (!picked) {
+            toast("Pick a size first");
+            picker.querySelector("input").focus();
+            return;
+        }
+        size = picked.value;
+    }
+    Cart.add(product.id, size);
+    toast(product.name + (size ? " (" + size + ")" : "") + " added", "View cart", "/cart");
+}
+
 // ----- Header -----
 function updateCartCount() {
     const badge = document.querySelector(".cart-count");

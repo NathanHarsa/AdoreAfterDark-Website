@@ -1,59 +1,33 @@
-// Home page: product grid
+// Home page: product grid. Each card links to its product page.
 const grid = document.querySelector("#product-grid");
 const shopStatus = document.querySelector("#shop-status");
 
 function productCard(product) {
-    const image = el("img", { src: product.image_path, alt: product.name, loading: "lazy", width: 800, height: 800 });
-    const imageBox = el("div", { className: "card-img" }, image,
-        product.in_stock ? null : el("span", { className: "badge", textContent: "Sold Out" }));
+    const href = "/product?id=" + product.id;
 
-    // Size picker: radio buttons, nothing picked yet so people choose on purpose
-    let sizePicker;
-    if (product.sizes.length > 0) {
-        sizePicker = el("fieldset", { className: "sizes" }, el("legend", { textContent: "Size" }));
-        for (const size of product.sizes) {
-            const id = "size-" + product.id + "-" + size;
-            sizePicker.append(
-                el("input", { type: "radio", name: "size-" + product.id, value: size, id, disabled: !product.in_stock }),
-                el("label", { htmlFor: id, textContent: size })
-            );
-        }
-    } else {
-        sizePicker = el("p", { className: "one-size", textContent: "One size" });
-    }
+    const imageLink = el("a", { className: "card-img", href, ariaLabel: product.name },
+        el("img", { src: product.image_path, alt: product.name, loading: "lazy", width: 800, height: 800 }),
+        product.in_stock ? null : el("span", { className: "badge", textContent: "Sold out" }));
 
+    const picker = sizePicker(product);
     const button = el("button", {
         type: "button",
         className: "btn block",
-        textContent: product.in_stock ? "Add to Cart" : "Sold Out",
+        textContent: product.in_stock ? "Add to cart" : "Sold out",
         disabled: !product.in_stock
     });
-
-    button.addEventListener("click", () => {
-        let size = "";
-        if (product.sizes.length > 0) {
-            const picked = sizePicker.querySelector("input:checked");
-            if (!picked) {
-                toast("Pick a size first");
-                sizePicker.querySelector("input").focus();
-                return;
-            }
-            size = picked.value;
-        }
-        Cart.add(product.id, size);
-        toast(product.name + (size ? " (" + size + ")" : "") + " added", "View cart", "/cart");
-    });
+    button.addEventListener("click", () => addToCart(product, picker));
 
     const body = el("div", { className: "card-body" },
         el("div", { className: "card-title" },
-            el("h3", { textContent: product.name }),
+            el("h3", {}, el("a", { href, textContent: product.name })),
             el("span", { className: "price", textContent: formatPrice(product.price_cents) })),
         el("p", { className: "desc", textContent: product.description }),
-        sizePicker,
+        picker,
         button
     );
 
-    return el("article", { className: "card" }, imageBox, body);
+    return el("article", { className: "card" }, imageLink, body);
 }
 
 async function loadProducts() {

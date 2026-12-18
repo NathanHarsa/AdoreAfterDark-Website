@@ -58,17 +58,68 @@ db.exec(`
     );
 `);
 
-// First run: stock the store with the three launch items
+// ----- Upgrades for databases made by older versions -----
+// details: the longer write-up on the product page
+// gallery: extra photo paths, one per line, shown after the main image
+const productColumns = db.prepare("PRAGMA table_info(products)").all().map((c) => c.name);
+const addedGallery = !productColumns.includes("gallery");
+if (!productColumns.includes("details")) {
+    db.exec("ALTER TABLE products ADD COLUMN details TEXT NOT NULL DEFAULT ''");
+}
+if (addedGallery) {
+    db.exec("ALTER TABLE products ADD COLUMN gallery TEXT NOT NULL DEFAULT ''");
+}
+
+// Launch merch. Details are starter text - edit them on the Admin page.
+const LAUNCH_ITEMS = [
+    {
+        name: "Logo Tee",
+        description: "Black tee with the Adore After Dark logo across the chest.",
+        details: "Our classic black tee with the full Adore After Dark logo on the front and a large back print.\n\n" +
+            "- Front: full-color logo across the chest\n- Back: small logo at the neck and a large logo across the back\n- Regular fit\n\n" +
+            "Wash cold inside out and hang dry to keep the print sharp.",
+        price_cents: 2500,
+        image_path: "/img/products/tee.png",
+        gallery: "/img/products/tee-back.png\n/img/products/tee-detail.png",
+        sizes: "S,M,L,XL,2XL"
+    },
+    {
+        name: "Logo Hoodie",
+        description: "Heavyweight black pullover hoodie with the Adore After Dark logo.",
+        details: "A heavyweight black pullover for cold nights and loud shows.\n\n" +
+            "- Front: Adore After Dark logo on the chest\n- Back: large logo across the shoulders\n- Front pouch pocket and drawstring hood\n\n" +
+            "Wash cold inside out and hang dry to keep the print sharp.",
+        price_cents: 5000,
+        image_path: "/img/products/hoodie.png",
+        gallery: "/img/products/hoodie-back.png\n/img/products/hoodie-detail.png",
+        sizes: "S,M,L,XL,2XL"
+    },
+    {
+        name: "Logo Beanie",
+        description: "Black cuffed beanie with the Adore After Dark logo. One size fits most.",
+        details: "A ribbed black cuffed beanie with the Adore After Dark logo on the cuff.\n\n" +
+            "- Logo on the front of the cuff\n- Red tag on the back\n- One size fits most",
+        price_cents: 2000,
+        image_path: "/img/products/beanie.png",
+        gallery: "/img/products/beanie-back.png\n/img/products/beanie-detail.png",
+        sizes: ""
+    }
+];
+
+// First run: stock the store with the launch items
 const productCount = db.prepare("SELECT COUNT(*) AS n FROM products").get().n;
 if (productCount === 0) {
-    const insert = db.prepare(
-        "INSERT INTO products (name, description, price_cents, image_path, sizes) VALUES (?, ?, ?, ?, ?)"
+    const insert = db.prepare(`
+        INSERT INTO products (name, description, details, price_cents, image_path, gallery, sizes)
+        VALUES (@name, @description, @details, @price_cents, @image_path, @gallery, @sizes)
+    `);
+    db.transaction(() => LAUNCH_ITEMS.forEach((item) => insert.run(item)))();
+} else if (addedGallery) {
+    // Older database: give the launch items their new photos and write-ups
+    const update = db.prepare(
+        "UPDATE products SET details = @details, gallery = @gallery WHERE image_path = @image_path AND details = ''"
     );
-    db.transaction(function () {
-        insert.run("Logo Tee", "Black tee with the Adore After Dark logo across the chest.", 2500, "/img/products/tee.png", "S,M,L,XL,2XL");
-        insert.run("Logo Hoodie", "Heavyweight black pullover hoodie with the Adore After Dark logo.", 5000, "/img/products/hoodie.png", "S,M,L,XL,2XL");
-        insert.run("Logo Beanie", "Black cuffed beanie with the Adore After Dark logo. One size fits most.", 2000, "/img/products/beanie.png", "");
-    })();
+    db.transaction(() => LAUNCH_ITEMS.forEach((item) => update.run(item)))();
 }
 
 module.exports = db;

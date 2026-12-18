@@ -5,7 +5,7 @@ let productsById = new Map();
 function emptyCart() {
     cartRoot.replaceChildren(el("div", { className: "empty" },
         el("p", { textContent: "Your cart is empty." }),
-        el("a", { className: "btn", href: "/", textContent: "Shop Merch" })));
+        el("a", { className: "btn", href: "/", textContent: "Shop merch" })));
 }
 
 function qtyControl(line) {
@@ -37,12 +37,13 @@ async function render() {
         remove.addEventListener("click", () => { Cart.setQuantity(line.id, line.size, 0); render(); });
 
         const meta = [line.size ? "Size " + line.size : "One size", formatPrice(product.price_cents) + " each"];
-        if (!product.in_stock) meta.push("SOLD OUT - please remove");
+        if (!product.in_stock) meta.push("Sold out, please remove");
 
         list.append(el("div", { className: "cart-line" },
-            el("img", { src: product.image_path, alt: product.name, width: 88, height: 88 }),
+            el("a", { href: "/product?id=" + product.id },
+                el("img", { src: product.image_path, alt: product.name, width: 88, height: 88 })),
             el("div", {},
-                el("h3", { textContent: product.name }),
+                el("h3", {}, el("a", { href: "/product?id=" + product.id, textContent: product.name })),
                 el("p", { className: "meta", textContent: meta.join(" · ") })),
             el("div", { className: "line-right" },
                 el("strong", { textContent: formatPrice(product.price_cents * line.quantity) }),
@@ -52,7 +53,7 @@ async function render() {
     }
 
     const alertBox = el("p", { className: "alert", role: "alert", hidden: true });
-    const checkout = el("button", { type: "button", className: "btn block", textContent: "Check Out", disabled: hasSoldOut });
+    const checkout = el("button", { type: "button", className: "btn block", textContent: "Check out", disabled: hasSoldOut });
     checkout.addEventListener("click", () => placeOrder(checkout, alertBox));
 
     const summary = el("aside", { className: "summary" },

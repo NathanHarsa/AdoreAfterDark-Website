@@ -61,6 +61,8 @@ function publicProduct(row) {
         description: row.description,
         price_cents: row.price_cents,
         image_path: row.image_path,
+        gallery: row.gallery ? row.gallery.split("\n") : [],
+        details: row.details,
         sizes: sizesFromText(row.sizes),
         in_stock: row.in_stock === 1
     };
@@ -71,6 +73,8 @@ function readProduct(body) {
     const name = typeof body?.name === "string" ? body.name.trim() : "";
     const description = typeof body?.description === "string" ? body.description.trim() : "";
     const imagePath = typeof body?.image_path === "string" ? body.image_path.trim() : "";
+    const details = typeof body?.details === "string" ? body.details.trim().replace(/\r\n/g, "\n") : "";
+    const gallery = Array.isArray(body?.gallery) ? body.gallery.map((g) => String(g).trim()).filter(Boolean) : null;
     const price = body?.price_cents;
     const sizes = body?.sizes;
 
@@ -83,8 +87,14 @@ function readProduct(body) {
     if (!Number.isInteger(price) || price < 0 || price > 100000) {
         return { error: "Price must be between $0 and $1,000." };
     }
+    if (details.length > 3000) {
+        return { error: "Full description must be 3,000 characters or fewer." };
+    }
     if (!IMAGE_PATH_PATTERN.test(imagePath)) {
         return { error: "Image must be a file in /img/products/, like /img/products/tee.png." };
+    }
+    if (gallery === null || gallery.length > 10 || !gallery.every((g) => IMAGE_PATH_PATTERN.test(g))) {
+        return { error: "Extra photos must be up to 10 files in /img/products/, one per line." };
     }
     if (!Array.isArray(sizes) || !sizes.every((s) => ALLOWED_SIZES.includes(s))) {
         return { error: "Sizes must be chosen from: " + ALLOWED_SIZES.join(", ") + "." };
@@ -96,8 +106,10 @@ function readProduct(body) {
         product: {
             name,
             description,
+            details,
             price_cents: price,
             image_path: imagePath,
+            gallery: gallery.join("\n"),
             sizes: orderedSizes.join(","),
             in_stock: body?.in_stock === false ? 0 : 1
         }
@@ -175,6 +187,15 @@ app.post("/api/logout", function (req, res) {
 app.get("/api/products", function (req, res) {
     const rows = db.prepare("SELECT * FROM products ORDER BY product_id").all();
     res.json(rows.map(publicProduct));
+});
+
+app.get("/api/products/:id", function (req, res) {
+    const id = parseId(req.params.id);
+    const row = id === null ? undefined : db.prepare("SELECT * FROM products WHERE product_id = ?").get(id);
+    if (!row) {
+        return res.status(404).json({ error: "That item doesn't exist." });
+    }
+    res.json(publicProduct(row));
 });
 
 // ----- Orders -----
@@ -289,9 +310,9 @@ app.post("/api/admin/products", security.requireAdmin, function (req, res) {
     }
     const p = result.product;
     const info = db.prepare(`
-        INSERT INTO products (name, description, price_cents, image_path, sizes, in_stock)
-        VALUES (?, ?, ?, ?, ?, ?)
-    `).run(p.name, p.description, p.price_cents, p.image_path, p.sizes, p.in_stock);
+        INSERT INTO products (name, description, details, price_cents, image_path, gallery, sizes, in_stock)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(p.name, p.description, p.details, p.price_cents, p.image_path, p.gallery, p.sizes, p.in_stock);
     const row = db.prepare("SELECT * FROM products WHERE product_id = ?").get(info.lastInsertRowid);
     res.status(201).json(publicProduct(row));
 });
@@ -307,9 +328,10 @@ app.put("/api/admin/products/:id", security.requireAdmin, function (req, res) {
     }
     const p = result.product;
     const info = db.prepare(`
-        UPDATE products SET name = ?, description = ?, price_cents = ?, image_path = ?, sizes = ?, in_stock = ?
+        UPDATE products SET name = ?, description = ?, details = ?, price_cents = ?, image_path = ?,
+            gallery = ?, sizes = ?, in_stock = ?
         WHERE product_id = ?
-    `).run(p.name, p.description, p.price_cents, p.image_path, p.sizes, p.in_stock, id);
+    `).run(p.name, p.description, p.details, p.price_cents, p.image_path, p.gallery, p.sizes, p.in_stock, id);
     if (info.changes === 0) {
         return res.status(404).json({ error: "Product not found." });
     }

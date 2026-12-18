@@ -16,8 +16,8 @@ function resetForm() {
     editingId = null;
     form.reset();
     document.querySelector("#p-stock").checked = true;
-    document.querySelector("#form-title").textContent = "Add a Product";
-    document.querySelector("#save-btn").textContent = "Add Product";
+    document.querySelector("#form-title").textContent = "Add a product";
+    document.querySelector("#save-btn").textContent = "Add product";
     document.querySelector("#cancel-edit").hidden = true;
     showAlert(productAlert, "");
 }
@@ -28,12 +28,14 @@ function startEdit(product) {
     document.querySelector("#p-price").value = (product.price_cents / 100).toFixed(2);
     document.querySelector("#p-desc").value = product.description;
     document.querySelector("#p-image").value = product.image_path;
+    document.querySelector("#p-details").value = product.details;
+    document.querySelector("#p-gallery").value = product.gallery.join("\n");
     document.querySelector("#p-stock").checked = product.in_stock;
     for (const box of sizeBox.querySelectorAll("input")) {
         box.checked = product.sizes.includes(box.value);
     }
     document.querySelector("#form-title").textContent = "Edit " + product.name;
-    document.querySelector("#save-btn").textContent = "Save Changes";
+    document.querySelector("#save-btn").textContent = "Save changes";
     document.querySelector("#cancel-edit").hidden = false;
     showAlert(productAlert, "");
     form.scrollIntoView({ behavior: "smooth" });
@@ -56,7 +58,7 @@ async function loadProducts() {
         });
         return el("tr", {},
             el("td", {}, el("img", { src: p.image_path, alt: "" })),
-            el("td", { textContent: p.name }),
+            el("td", {}, el("a", { href: "/product?id=" + p.id, textContent: p.name })),
             el("td", { textContent: formatPrice(p.price_cents) }),
             el("td", { textContent: p.sizes.join(", ") || "One size" }),
             el("td", { textContent: p.in_stock ? "In stock" : "Sold out" }),
@@ -72,7 +74,9 @@ form.addEventListener("submit", async (event) => {
         name: document.querySelector("#p-name").value,
         description: document.querySelector("#p-desc").value,
         price_cents: Math.round(price * 100),
+        details: document.querySelector("#p-details").value,
         image_path: document.querySelector("#p-image").value,
+        gallery: document.querySelector("#p-gallery").value.split("\n").map((line) => line.trim()).filter(Boolean),
         sizes: [...sizeBox.querySelectorAll("input:checked")].map((b) => b.value),
         in_stock: document.querySelector("#p-stock").checked
     };
